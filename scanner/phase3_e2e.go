@@ -32,26 +32,34 @@ func getEmbeddedClient() ([]byte, string) {
 }
 
 // RunPhase3 tests E2E tunnel establishment using the embedded dnstt-client binary.
-func RunPhase3(ctx context.Context, results []ResolverResult, domain string, pubkeyHex string, timeout time.Duration) []ResolverResult {
-	clientData, _ := getEmbeddedClient()
-	if len(clientData) == 0 {
-		fmt.Fprintln(os.Stderr, "  ⚠️  No embedded dnstt-client binary found for", runtime.GOOS+"/"+runtime.GOARCH)
-		fmt.Fprintln(os.Stderr, "     Run `make fetch-clients` and rebuild to enable Phase 3.")
-		// Return results as-is (Phase3OK = false)
-		return results
-	}
+// If clientBin is non-empty, it is used directly (skipping embedded binary extraction).
+func RunPhase3(ctx context.Context, clientBin string, results []ResolverResult, domain string, pubkeyHex string, timeout time.Duration) []ResolverResult {
+	var binPath string
 
-	// Extract binary to /tmp
-	binPath := filepath.Join(os.TempDir(), "dnstt-client-scan")
-	if runtime.GOOS == "windows" {
-		binPath += ".exe"
-	}
+	if clientBin != "" {
+		// Use caller-supplied binary directly
+		binPath = clientBin
+	} else {
+		clientData, _ := getEmbeddedClient()
+		if len(clientData) == 0 {
+			fmt.Fprintln(os.Stderr, "  ⚠️  No embedded dnstt-client binary found for", runtime.GOOS+"/"+runtime.GOARCH)
+			fmt.Fprintln(os.Stderr, "     Run `make fetch-clients` and rebuild, or pass --client to specify a local binary.")
+			// Return results as-is (Phase3OK = false)
+			return results
+		}
 
-	if err := os.WriteFile(binPath, clientData, 0755); err != nil {
-		fmt.Fprintf(os.Stderr, "  ⚠️  Failed to extract dnstt-client: %v\n", err)
-		return results
+		// Extract binary to /tmp
+		binPath = filepath.Join(os.TempDir(), "dnstt-client-scan")
+		if runtime.GOOS == "windows" {
+			binPath += ".exe"
+		}
+
+		if err := os.WriteFile(binPath, clientData, 0755); err != nil {
+			fmt.Fprintf(os.Stderr, "  ⚠️  Failed to extract dnstt-client: %v\n", err)
+			return results
+		}
+		defer os.Remove(binPath)
 	}
-	defer os.Remove(binPath)
 
 	passing := make([]ResolverResult, 0, len(results))
 

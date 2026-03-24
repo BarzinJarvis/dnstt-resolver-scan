@@ -28,6 +28,7 @@ var (
 	out         string
 	phase       int
 	verbose     bool
+	clientBin   string
 )
 
 var rootCmd = &cobra.Command{
@@ -88,6 +89,7 @@ Results are sorted by best latency. Use --out to save JSON output for SlipNet.`,
 			Out:       out,
 			Phase:     phase,
 			Verbose:   verbose,
+			ClientBin: clientBin,
 		}
 
 		return scanner.Run(ctx, cfg)
@@ -112,6 +114,7 @@ func init() {
 	rootCmd.Flags().StringVar(&out, "out", "", "Save JSON results to this file")
 	rootCmd.Flags().IntVar(&phase, "phase", 3, "Run up to this phase (1, 2, or 3)")
 	rootCmd.Flags().BoolVar(&verbose, "verbose", false, "Print verbose output")
+	rootCmd.Flags().StringVarP(&clientBin, "client", "c", "", "path to local dnstt-client binary (overrides embedded)")
 
 	rootCmd.MarkFlagRequired("domain")
 }

@@ -21,6 +21,7 @@ type Config struct {
 	Out       string
 	Phase     int
 	Verbose   bool
+	ClientBin string
 }
 
 // Run orchestrates Phase1 → Phase2 → Phase3 based on cfg.Phase.
@@ -80,7 +81,7 @@ func Run(ctx context.Context, cfg Config) error {
 	// ─── Phase 3 ────────────────────────────────────────────────────────────────
 	fmt.Println("━━━ Phase 3: E2E Tunnel Test ━━━━━━━━━━━━━━━━")
 	p3start := time.Now()
-	results = RunPhase3(ctx, results, cfg.Domain, cfg.PubkeyHex, cfg.Timeout)
+	results = RunPhase3(ctx, cfg.ClientBin, results, cfg.Domain, cfg.PubkeyHex, cfg.Timeout)
 	p3elapsed := time.Since(p3start)
 
 	bar3 := progressBar(len(results), len(results), 20)
